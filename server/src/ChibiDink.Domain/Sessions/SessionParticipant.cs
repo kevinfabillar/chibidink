@@ -19,6 +19,16 @@ public sealed class SessionParticipant : Entity
     public DateTimeOffset? WaitingSince { get; private set; }
 
     public int CompletedGames { get; private set; }
+
+    /// <summary>
+    /// Games counted for the queue (not standings) for time away: someone who checks in late, or comes back
+    /// after checking out, starts level with the player who has the fewest games instead of 0, so they join
+    /// the rotation rather than jumping ahead of everyone who was there.
+    /// </summary>
+    public int GamesCredit { get; private set; }
+
+    /// <summary>Games the queue goes by: games played plus <see cref="GamesCredit"/>.</summary>
+    public int QueueGames => CompletedGames + GamesCredit;
     public int CompletedMinutes { get; private set; }
     public int Wins { get; private set; }
     public int Losses { get; private set; }
@@ -65,6 +75,12 @@ public sealed class SessionParticipant : Entity
     }
 
     public void SetSkillEstimate(SkillLevel skill) => SkillEstimate = skill;
+
+    /// <summary>Raises <see cref="QueueGames"/> to <paramref name="level"/> when they're below it (never lowers it).</summary>
+    internal void CatchUpTo(int level)
+    {
+        if (QueueGames < level) GamesCredit += level - QueueGames;
+    }
 
     internal void LinkPartner(Guid? partnerId) => PartnerId = partnerId;
 

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { cosmeticsApi, profileApi, sessionApi } from '../api/api'
+import { adminApi, cosmeticsApi, profileApi, sessionApi } from '../api/api'
 import { useAuth } from '../auth/authStore'
 
 export const queryKeys = {
@@ -10,8 +10,17 @@ export const queryKeys = {
   player: (id: string) => ['player', id] as const,
   cosmetics: ['cosmetics'] as const,
   friends: ['friends'] as const,
+  adminStatus: ['admin', 'status'] as const,
+  signupInvites: ['admin', 'invites'] as const,
+  managers: ['admin', 'managers'] as const,
   /** Under the session's key, so live session updates refresh it too. */
   kudos: (sessionId: string) => ['session', sessionId, 'kudos'] as const,
+}
+
+/** What the signed-in player may do with sign-up links (admin, manager, or neither). Undefined while checking. */
+export function useLinkStatus() {
+  const token = useAuth((s) => s.token)
+  return useQuery({ queryKey: queryKeys.adminStatus, queryFn: adminApi.status, enabled: !!token, staleTime: 60_000 })
 }
 
 export function useMe() {

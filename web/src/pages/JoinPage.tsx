@@ -107,16 +107,12 @@ export function JoinPage() {
                   <ErrorNote error={guest.error} />
                 </form>
                 <div className="flex items-center gap-2 text-xs text-muted">
-                  <span className="h-px flex-1 bg-white/10" /> or keep your character and coins <span className="h-px flex-1 bg-white/10" />
+                  <span className="h-px flex-1 bg-white/10" /> or sign in to keep your character and coins <span className="h-px flex-1 bg-white/10" />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button variant="dark" onClick={() => navigate(`/register?next=${next}`)}>
-                    Create account
-                  </Button>
-                  <Button variant="dark" onClick={() => navigate(`/login?next=${next}`)}>
-                    Sign in
-                  </Button>
-                </div>
+                {/* New accounts need an admin's sign-up link, so only signing in is offered here. */}
+                <Button variant="dark" block onClick={() => navigate(`/login?next=${next}`)}>
+                  Sign in
+                </Button>
               </>
             )}
             <ErrorNote error={join.error} />

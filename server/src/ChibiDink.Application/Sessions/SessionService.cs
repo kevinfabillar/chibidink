@@ -82,7 +82,7 @@ public sealed class SessionService(
             var level = new SkillLevel(SkillLevel.TierOf(profile.SkillEstimate));
             var participant = session.Join(userId, level, now);
             if (skill is not null) participant.SetSkillEstimate(level); // also when rejoining with a new level
-            if (participant.Status != ParticipantStatus.InMatch) participant.EnterQueue(now);
+            if (participant.Status != ParticipantStatus.InMatch) session.CheckIn(participant, now);
         }, ct);
         return sessionId;
     }
@@ -150,7 +150,7 @@ public sealed class SessionService(
             if (skill is { } picked) profile.SetSkillEstimate(new SkillLevel(picked));
             var now = clock.UtcNow;
             var participant = session.Join(userId, new SkillLevel(SkillLevel.TierOf(profile.SkillEstimate)), now, byOrganizer: true);
-            if (participant.Status != ParticipantStatus.InMatch) participant.EnterQueue(now);
+            if (participant.Status != ParticipantStatus.InMatch) session.CheckIn(participant, now);
             audit.Record(new MatchEditAudit(sessionId, null, currentUser.UserId, "Add player",
                 $"Added {profile.DisplayName} and checked them in", now));
         }, ct);

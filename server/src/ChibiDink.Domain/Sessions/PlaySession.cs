@@ -108,6 +108,22 @@ public sealed class PlaySession : Entity
         return participant;
     }
 
+    /// <summary>
+    /// Puts a player in the line (joining, or checking back in). Arriving after games have been played, they
+    /// start level with the present player who has the fewest games, so a late arrival joins the rotation
+    /// instead of playing game after game to catch up with people who were there from the start.
+    /// </summary>
+    public void CheckIn(SessionParticipant participant, DateTimeOffset now)
+    {
+        var arriving = participant.Status != ParticipantStatus.Waiting;
+        participant.EnterQueue(now);
+        if (!arriving) return;
+        var present = _participants
+            .Where(p => p != participant && p.Status is ParticipantStatus.Waiting or ParticipantStatus.InMatch)
+            .ToList();
+        if (present.Count > 0) participant.CatchUpTo(present.Min(p => p.QueueGames));
+    }
+
     public void UpdateDetails(string title, string location, DateTimeOffset scheduledAt)
     {
         EnsureNotClosed();

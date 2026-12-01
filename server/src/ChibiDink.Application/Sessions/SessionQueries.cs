@@ -178,7 +178,7 @@ public sealed class SessionQueries(
     private Dictionary<Guid, int> QueuePositions(PlaySession session)
     {
         var candidates = session.WaitingPlayers()
-            .Select(p => new QueueCandidate(p.UserId, p.SkillEstimate, p.CompletedGames, p.WaitingSince ?? p.JoinedAt));
+            .Select(p => new QueueCandidate(p.UserId, p.SkillEstimate, p.QueueGames, p.WaitingSince ?? p.JoinedAt));
         return QueuePriority.Order(candidates, clock.UtcNow, TimeSpan.FromMinutes(session.Settings.WaitProtectionMinutes))
             .Select((c, index) => (c.UserId, index))
             .ToDictionary(x => x.UserId, x => x.index + 1);

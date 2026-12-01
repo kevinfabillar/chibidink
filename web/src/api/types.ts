@@ -400,3 +400,35 @@ export interface CreateSessionInput {
   courtCount: number
   settings?: SessionSettings
 }
+
+/** A sign-up link made by an admin: one account, valid 7 days. */
+export interface SignupInvite {
+  code: string
+  createdAt: string
+  expiresAt: string
+  status: 'Open' | 'Used' | 'Expired' | 'Revoked'
+  usedByName: string | null
+  usedAt: string | null
+  /** Who made it (admins see everyone's links). */
+  madeByName: string | null
+  mine: boolean
+}
+
+/** What the signed-in player may do with sign-up links. `memberLimit` is null for admins (no limit). */
+export interface LinkStatus {
+  isAdmin: boolean
+  isManager: boolean
+  memberLimit: number | null
+  members: number
+  openLinks: number
+}
+
+/** A player an admin allowed to make sign-up links, for up to `memberLimit` members. */
+export interface ManagerInfo {
+  userId: string
+  name: string
+  email: string
+  memberLimit: number
+  members: number
+  openLinks: number
+}

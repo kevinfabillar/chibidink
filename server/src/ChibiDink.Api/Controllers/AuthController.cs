@@ -11,6 +11,8 @@ using ChibiDink.Domain.Sessions;
 using ChibiDink.Domain.Players;
 using ChibiDink.Api.Infrastructure;
 using ChibiDink.Infrastructure.Identity;
+using ChibiDink.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace ChibiDink.Api.Controllers;
 
@@ -22,6 +24,7 @@ public sealed class AuthController(
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn,
     GuestAccounts guests,
+    AppDbContext db,
     IProfileService profiles,
     ISessionQueries sessionQueries,
     IEmailSender email,
@@ -29,12 +32,23 @@ public sealed class AuthController(
     IWebHostEnvironment env,
     ILogger<AuthController> logger) : ControllerBase
 {
-    public sealed record RegisterRequest(string Email, string Password, string DisplayName, bool AcceptTerms = false);
+    public sealed record RegisterRequest(string Email, string Password, string DisplayName, bool AcceptTerms = false, string? SignupCode = null);
     public sealed record LoginRequest(string Email, string Password);
     public sealed record GuestRequest(string InviteCode, string DisplayName, bool AcceptTerms = false);
     public sealed record ForgotPasswordRequest(string Email);
     public sealed record ResetPasswordRequest(string Email, string Token, string NewPassword);
     public sealed record VerifyEmailRequest(string Email, string Code);
+
+    private const string InviteNeeded = "Creating an account needs a sign-up link from an admin. Ask them to send you one.";
+    private const string InviteInvalid = "This sign-up link has expired or was already used. Ask an admin for a new one.";
+
+    /// <summary>Whether a sign-up link still works, so the sign-up page can say so before the form is filled in.</summary>
+    [HttpGet("signup-invites/{code}")]
+    public async Task<IActionResult> CheckSignupInvite(string code, CancellationToken ct)
+    {
+        var invite = await db.SignupInvites.AsNoTracking().FirstOrDefaultAsync(i => i.Code == code, ct);
+        return Ok(new { valid = invite?.CanBeUsedBy(null, DateTimeOffset.UtcNow) == true });
+    }
 
     private const string TermsRequired = "Please agree to the Terms of Service and Privacy Policy to continue.";
 
@@ -59,10 +73,22 @@ public sealed class AuthController(
             return ValidationProblem(ModelState);
         }
 
+        // Sign-up is by invite only: each admin link makes one account.
+        if (string.IsNullOrWhiteSpace(request.SignupCode))
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Invite needed", detail: InviteNeeded);
+        var now = DateTimeOffset.UtcNow;
+        var invite = await db.SignupInvites.FirstOrDefaultAsync(i => i.Code == request.SignupCode, ct);
+
         var email = request.Email?.Trim() ?? "";
         var existing = await users.FindByEmailAsync(email);
-        if (existing is { EmailConfirmed: false } && await users.HasPasswordAsync(existing))
+        var retrying = existing is { EmailConfirmed: false } && await users.HasPasswordAsync(existing);
+        // A retry before verifying may use the link that made the account (or another open one, without using it up).
+        if (invite is null || !invite.CanBeUsedBy(retrying ? existing!.Id : null, now))
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Link not valid", detail: InviteInvalid);
+
+        if (retrying)
         {
+            existing = existing!;
             // Same person trying again before verifying: take the new password and resend the code.
             var token = await users.GeneratePasswordResetTokenAsync(existing);
             var changed = await users.ResetPasswordAsync(existing, token, request.Password ?? "");
@@ -93,6 +119,16 @@ public sealed class AuthController(
                     detail: "There's already an account with this email. Sign in instead, or use Forgot password.");
             foreach (var error in result.Errors) ModelState.AddModelError(error.Code, error.Description);
             return ValidationProblem(ModelState);
+        }
+
+        // Use up the link, unless someone else used it a moment ago: then this account goes again.
+        var claimed = await db.SignupInvites
+            .Where(i => i.Code == invite.Code && i.UsedById == null)
+            .ExecuteUpdateAsync(u => u.SetProperty(i => i.UsedById, user.Id).SetProperty(i => i.UsedAt, now), ct);
+        if (claimed == 0)
+        {
+            await users.DeleteAsync(user);
+            return Problem(statusCode: StatusCodes.Status403Forbidden, title: "Link not valid", detail: InviteInvalid);
         }
 
         await profiles.EnsureProfileAsync(user.Id, name, ct);

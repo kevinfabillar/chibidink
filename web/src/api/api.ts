@@ -19,6 +19,9 @@ import type {
   StreetCredEntry,
   MyKudos,
   Team,
+  SignupInvite,
+  LinkStatus,
+  ManagerInfo,
 } from './types'
 
 export const API_BASE = import.meta.env.VITE_API_URL ?? ''
@@ -34,11 +37,25 @@ export const authApi = {
   forgotPassword: (email: string) => http.post('/api/auth/forgot-password', { email }),
   resetPassword: (email: string, token: string, newPassword: string) => http.post('/api/auth/reset-password', { email, token, newPassword }),
   /** Step 1 of sign-up: makes the account and emails a 6-digit code (no sign-in yet). */
-  register: (email: string, password: string, displayName: string, acceptTerms: boolean) =>
-    http.post<{ verificationRequired: boolean }>('/api/auth/register', { email, password, displayName, acceptTerms }),
+  /** `signupCode`: from the admin's sign-up link (/register?invite=CODE). Sign-up is by invite only. */
+  register: (email: string, password: string, displayName: string, acceptTerms: boolean, signupCode: string) =>
+    http.post<{ verificationRequired: boolean }>('/api/auth/register', { email, password, displayName, acceptTerms, signupCode }),
+  checkSignupInvite: (code: string) => http.get<{ valid: boolean }>(`/api/auth/signup-invites/${encodeURIComponent(code)}`),
   /** Step 2: the code from the email; signs the player in. */
   verifyEmail: (email: string, code: string) => http.post<TokenResponse>('/api/auth/verify-email', { email, code }),
   resendVerification: (email: string) => http.post('/api/auth/resend-verification', { email }),
+}
+
+/** Sign-up links (admins and managers) and managers (admins). */
+export const adminApi = {
+  status: () => http.get<LinkStatus>('/api/admin/status'),
+  managers: () => http.get<ManagerInfo[]>('/api/admin/managers'),
+  addManager: (email: string, memberLimit: number) => http.post('/api/admin/managers', { email, memberLimit }),
+  setManagerLimit: (userId: string, memberLimit: number) => http.put(`/api/admin/managers/${userId}`, { memberLimit }),
+  removeManager: (userId: string) => http.delete(`/api/admin/managers/${userId}`),
+  invites: () => http.get<SignupInvite[]>('/api/admin/invites'),
+  createInvite: () => http.post<SignupInvite>('/api/admin/invites'),
+  revokeInvite: (code: string) => http.delete(`/api/admin/invites/${encodeURIComponent(code)}`),
 }
 
 export const profileApi = {

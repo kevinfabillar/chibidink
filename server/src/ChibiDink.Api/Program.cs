@@ -98,6 +98,7 @@ services.AddHttpContextAccessor();
 services.AddMemoryCache();
 services.AddScoped<ICurrentUser, HttpCurrentUser>();
 services.AddScoped<ChibiDink.Api.Infrastructure.GuestAccounts>();
+services.AddScoped<ChibiDink.Api.Infrastructure.AdminAccess>();
 services.AddSingleton<ISessionNotifier, SignalRSessionNotifier>();
 services.AddSingleton<MatchmakingInbox>();
 services.AddSingleton<IMatchmakingScheduler>(sp => sp.GetRequiredService<MatchmakingInbox>());

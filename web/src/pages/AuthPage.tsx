@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { authApi } from '../api/api'
@@ -14,6 +14,14 @@ import { TermsCheckbox } from '../components/ui/TermsCheckbox'
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [params] = useSearchParams()
   const next = params.get('next') ?? '/'
+  // Sign-up is by invite only: the admin's link is /register?invite=CODE.
+  const signupCode = params.get('invite') ?? ''
+  const inviteCheck = useQuery({
+    queryKey: ['signup-invite', signupCode],
+    queryFn: () => authApi.checkSignupInvite(signupCode),
+    enabled: mode === 'register' && !!signupCode,
+    retry: false,
+  })
   const navigate = useNavigate()
   const signIn = useAuth((s) => s.signIn)
   const [email, setEmail] = useState('')
@@ -33,14 +41,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const submit = useMutation({
     mutationFn: async () => {
       if (mode === 'register') {
-        await authApi.register(email.trim(), password, displayName, agreed)
+        await authApi.register(email.trim(), password, displayName, agreed, signupCode)
         return null
       }
       return authApi.login(email.trim(), password)
     },
     onSuccess: (t) => (t ? done(t) : setVerifying(true)),
     // Right password but email not confirmed yet: the server sent a code, so ask for it.
-    onError: (e) => e instanceof ApiError && e.status === 403 && setVerifying(true),
+    onError: (e) => mode === 'login' && e instanceof ApiError && e.status === 403 && setVerifying(true),
   })
 
   const onSubmit = (e: FormEvent) => {
@@ -49,6 +57,14 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   const register = mode === 'register'
+  // No link, or one that's used up or expired: say so instead of showing a form that can't work.
+  const inviteProblem = !register
+    ? null
+    : !signupCode
+      ? 'Creating an account needs a sign-up link from an admin. Ask them to send you one.'
+      : inviteCheck.data && !inviteCheck.data.valid
+        ? 'This sign-up link has expired or was already used. Ask an admin for a new one.'
+        : null
   const other = register ? '/login' : '/register'
 
   return (
@@ -69,7 +85,15 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </section>
       )}
 
-      {verifying ? (
+      {inviteProblem ? (
+        <section className="card space-y-3 p-5 text-center">
+          <h2 className="font-display text-lg font-bold">Sign-up is by invite</h2>
+          <p className="text-sm text-muted">{inviteProblem}</p>
+          <Button variant="dark" block onClick={() => navigate(`/login?next=${encodeURIComponent(next)}`)}>
+            I have an account: sign in
+          </Button>
+        </section>
+      ) : verifying ? (
         <VerifyEmailStep email={email.trim()} onVerified={done} onBack={() => (submit.reset(), setVerifying(false))} />
       ) : (
       <form onSubmit={onSubmit} className="card space-y-4 p-5">
@@ -121,10 +145,16 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       )}
 
       <p className="mt-5 text-center text-sm text-muted">
-        {register ? 'Already have an account?' : 'New to ChibiDink?'}{' '}
-        <Link to={`${other}?next=${encodeURIComponent(next)}`} className="font-semibold text-lime hover:underline">
-          {register ? 'Sign in' : 'Create an account'}
-        </Link>
+        {register ? (
+          <>
+            Already have an account?{' '}
+            <Link to={`${other}?next=${encodeURIComponent(next)}`} className="font-semibold text-lime hover:underline">
+              Sign in
+            </Link>
+          </>
+        ) : (
+          'New to ChibiDink? Ask an admin for a sign-up link.'
+        )}
       </p>
     </div>
   )

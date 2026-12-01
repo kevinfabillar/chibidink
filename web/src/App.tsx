@@ -15,6 +15,7 @@ import { JoinPage } from './pages/JoinPage'
 import { PrivacyPage, TermsPage } from './pages/LegalPages'
 import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordPages'
 import { VerifyEmailPage } from './pages/VerifyEmailPage'
+import { SignupInvitesPage } from './pages/SignupInvitesPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { NameSkinsPage } from './pages/items/NameSkinsPage'
 import { FriendsPage } from './pages/FriendsPage'
@@ -62,6 +63,7 @@ export default function App() {
           <Route path="players/:userId" element={<ProfilePage />} />
           <Route path="street-cred" element={<StreetCredPage />} />
           <Route path="kudos" element={<MyKudosPage />} />
+          <Route path="signup-links" element={<SignupInvitesPage />} />
           <Route
             path="friends"
             element={

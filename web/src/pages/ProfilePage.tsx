@@ -13,10 +13,10 @@ import { usePose } from '../lib/pose'
 import { FRIENDS_ENABLED } from '../lib/features'
 import { PageError } from '../components/ui/ErrorPage'
 import clsx from 'clsx'
-import { BarChart3, CalendarDays, ChartNoAxesColumnIncreasing, Handshake, Layers, Moon, Sun, Pencil, Swords, Trophy, User, Users, X } from 'lucide-react'
+import { BarChart3, CalendarDays, ChartNoAxesColumnIncreasing, Handshake, Layers, Link2, Moon, Sun, Pencil, Swords, Trophy, User, Users, X } from 'lucide-react'
 import { FriendButton } from '../components/profile/FriendButton'
 import { StreetCredRow } from '../components/session/KudosPanel'
-import { useMe } from '../hooks/queries'
+import { useLinkStatus, useMe } from '../hooks/queries'
 import { useState, type ReactNode } from 'react'
 import type { Profile } from '../api/types'
 import { EditProfileSheet } from '../components/profile/EditProfileSheet'
@@ -35,6 +35,8 @@ export function ProfilePage() {
   // Your own profile shows the pose you equipped; other players stand ready.
   const myPose = usePose(userId ? undefined : profile.data?.player.userId)
   const me = useMe().data
+  const links = useLinkStatus().data
+  const canMakeLinks = !userId && !!(links?.isAdmin || links?.isManager)
 
   if (profile.isLoading) return <Spinner />
   if (!profile.data) return <PageError error={profile.error} onRetry={() => profile.refetch()} />
@@ -81,6 +83,15 @@ export function ProfilePage() {
               <Button variant="dark" block icon={<Pencil className="size-4" />} onClick={() => setEditing(true)}>
                 Edit profile
               </Button>
+              {canMakeLinks && (
+                <Link
+                  to="/signup-links"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-lime/40 bg-lime/10 font-display font-bold text-lime transition hover:bg-lime/20"
+                >
+                  <Link2 className="size-4.5" />
+                  Sign-up links
+                </Link>
+              )}
               <ThemeRow />
               <SignOutButton />
               <p className="mt-3 text-center text-xs text-muted">

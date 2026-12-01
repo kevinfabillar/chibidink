@@ -19,7 +19,7 @@ public sealed class QueueService(ISessionCommandRunner runner, ICurrentUser curr
             if (userId != currentUser.UserId) session.EnsureOrganizer(currentUser.UserId);
 
             var participant = session.GetParticipant(userId);
-            if (queued) participant.EnterQueue(clock.UtcNow);
+            if (queued) session.CheckIn(participant, clock.UtcNow);
             else participant.Pause();
             return Task.CompletedTask;
         }, ct);

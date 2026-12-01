@@ -27,7 +27,7 @@ internal static class MatchmakingCandidates
                 partnerId = partner.UserId;
             }
             bool? won = lastWon is not null && lastWon.TryGetValue(p.UserId, out var w) ? w : null;
-            result.Add(new QueueCandidate(p.UserId, p.SkillEstimate, p.CompletedGames, p.WaitingSince ?? p.JoinedAt, partnerId, won));
+            result.Add(new QueueCandidate(p.UserId, p.SkillEstimate, p.QueueGames, p.WaitingSince ?? p.JoinedAt, partnerId, won));
         }
         return result;
     }

@@ -44,7 +44,7 @@ export function VerifyEmailPage() {
       ) : verify.isError || !email || !code ? (
         email ? (
           // Expired or used link: type the code from a newer email instead (or send a new one).
-          <VerifyEmailStep email={email} onVerified={done} onBack={() => navigate('/register', { replace: true })} />
+          <VerifyEmailStep email={email} onVerified={done} onBack={() => navigate('/login', { replace: true })} />
         ) : (
           <div className="card space-y-3 p-6 text-center">
             <h1 className="font-display text-2xl font-bold">Link not complete</h1>

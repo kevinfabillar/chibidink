@@ -41,7 +41,7 @@ export function FindMatchPage() {
         <PlayerAvatar player={me.player} variant="full" animated className="w-32" />
       </div>
 
-      {isGuest && <p className="card mb-4 p-3 text-center text-sm text-white/75">You're playing as a guest. Create an account to host your own sessions.</p>}
+      {isGuest && <p className="card mb-4 p-3 text-center text-sm text-white/75">You're playing as a guest. To host your own sessions, ask an admin for a sign-up link.</p>}
       <div role="tablist" className={clsx('mb-5 grid grid-cols-2 gap-2.5', isGuest && 'hidden')}>
         <BigChoice selected={choice === 'join'} onClick={() => setChoice('join')} icon={<LogIn className="size-6" />} title="Join a game" text="I have a code or QR" />
         <BigChoice selected={choice === 'host'} onClick={() => setChoice('host')} icon={<Megaphone className="size-6" />} title="Host a game" text="Start a session" />
