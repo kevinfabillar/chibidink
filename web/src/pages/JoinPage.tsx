@@ -41,7 +41,7 @@ export function JoinPage() {
   const guest = useMutation({
     mutationFn: async () => {
       const token = await authApi.guest(code, name.trim(), agreed)
-      signIn(token.accessToken, token.expiresIn, true)
+      signIn(token.accessToken, token.expiresIn, token.refreshToken, true)
       return inviteApi.join(code, levelToSend)
     },
     onSuccess: ({ sessionId }) => {

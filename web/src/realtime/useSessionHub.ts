@@ -2,7 +2,7 @@ import { HubConnectionBuilder, HubConnectionState, LogLevel, type IRetryPolicy }
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { API_BASE } from '../api/api'
-import { currentToken } from '../auth/authStore'
+import { freshToken } from '../auth/authStore'
 import { queryKeys } from '../hooks/queries'
 
 export type LiveStatus = 'connecting' | 'live' | 'offline'
@@ -29,7 +29,7 @@ export function useSessionHub(sessionId: string | undefined): LiveStatus {
   useEffect(() => {
     if (!sessionId) return
     const connection = new HubConnectionBuilder()
-      .withUrl(`${API_BASE}/hubs/session`, { accessTokenFactory: () => currentToken() ?? '' })
+      .withUrl(`${API_BASE}/hubs/session`, { accessTokenFactory: async () => (await freshToken()) ?? '' })
       .withAutomaticReconnect(keepTrying)
       .configureLogging(LogLevel.Warning)
       .build()

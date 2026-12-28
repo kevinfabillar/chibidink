@@ -12,7 +12,7 @@ export class ApiError extends Error {
 
 const SERVER_TROUBLE = 'ChibiDink is having trouble right now. Please try again in a moment.'
 
-type TokenProvider = () => string | null
+type TokenProvider = () => string | null | Promise<string | null>
 type UnauthorizedHandler = () => void
 
 /** Thin fetch wrapper: JSON in/out, bearer auth, and consistent errors. */
@@ -42,7 +42,7 @@ export class HttpClient {
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' }
-    const token = this.getToken()
+    const token = await this.getToken()
     if (token) headers.Authorization = `Bearer ${token}`
     if (body !== undefined) headers['Content-Type'] = 'application/json'
 

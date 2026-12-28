@@ -21,7 +21,7 @@ export function VerifyEmailPage() {
   const started = useRef(false)
 
   const done = (t: TokenResponse) => {
-    signIn(t.accessToken, t.expiresIn)
+    signIn(t.accessToken, t.expiresIn, t.refreshToken)
     setTimeout(() => navigate('/', { replace: true }), 1200)
   }
   const verify = useMutation({ mutationFn: () => authApi.verifyEmail(email, code), onSuccess: done })

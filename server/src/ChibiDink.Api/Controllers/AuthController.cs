@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.Identity;
@@ -13,6 +14,7 @@ using ChibiDink.Api.Infrastructure;
 using ChibiDink.Infrastructure.Identity;
 using ChibiDink.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace ChibiDink.Api.Controllers;
 
@@ -38,6 +40,7 @@ public sealed class AuthController(
     public sealed record ForgotPasswordRequest(string Email);
     public sealed record ResetPasswordRequest(string Email, string Token, string NewPassword);
     public sealed record VerifyEmailRequest(string Email, string Code);
+    public sealed record RefreshRequest(string RefreshToken);
 
     private const string InviteNeeded = "Creating an account needs a sign-up link from an admin. Ask them to send you one.";
     private const string InviteInvalid = "This sign-up link has expired or was already used. Ask an admin for a new one.";
@@ -190,6 +193,26 @@ public sealed class AuthController(
 
         // Repairs accounts whose profile creation failed after registration.
         await profiles.EnsureProfileAsync(user.Id, user.Email!.Split('@')[0], ct);
+        return await IssueTokenAsync(user);
+    }
+
+    /// <summary>
+    /// Keeps a player signed in: swaps a refresh token for new tokens (each valid a year).
+    /// Refused once the account signed out everywhere (security stamp changed), or was banned or suspended.
+    /// </summary>
+    [HttpPost("refresh")]
+    public async Task<IActionResult> Refresh(
+        RefreshRequest request,
+        [FromServices] IOptionsMonitor<BearerTokenOptions> bearer,
+        [FromServices] IOptions<IdentityOptions> identity)
+    {
+        var ticket = string.IsNullOrEmpty(request.RefreshToken) ? null
+            : bearer.Get(IdentityConstants.BearerScheme).RefreshTokenProtector.Unprotect(request.RefreshToken);
+        if (ticket?.Properties.ExpiresUtc is not { } expires || DateTimeOffset.UtcNow >= expires
+            || await signIn.ValidateSecurityStampAsync(ticket.Principal) is not { } user
+            || AccountAccess.IsStaffLockout(user.LockoutEnd, identity.Value))
+            return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Signed out",
+                detail: "Your sign-in has ended. Please sign in again.");
         return await IssueTokenAsync(user);
     }
 

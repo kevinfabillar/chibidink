@@ -32,7 +32,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [verifying, setVerifying] = useState(false)
 
   const done = (t: TokenResponse) => {
-    signIn(t.accessToken, t.expiresIn)
+    signIn(t.accessToken, t.expiresIn, t.refreshToken)
     // Home after signing in; only a link someone scanned or was sent carries on: a session invite
     // (/join/CODE) or a friend's QR (/friends?add=CODE).
     navigate(next.startsWith('/join/') || next.startsWith('/friends?add=') ? next : '/', { replace: true })

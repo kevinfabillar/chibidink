@@ -1,4 +1,4 @@
-import { currentToken, useAuth } from '../auth/authStore'
+import { freshToken, useAuth } from '../auth/authStore'
 import { HttpClient } from './httpClient'
 import type {
   Appearance,
@@ -26,7 +26,7 @@ import type {
 
 export const API_BASE = import.meta.env.VITE_API_URL ?? ''
 
-const http = new HttpClient(API_BASE, currentToken, () => useAuth.getState().signOut())
+const http = new HttpClient(API_BASE, freshToken, () => useAuth.getState().signOut())
 
 export const authApi = {
   login: (email: string, password: string) => http.post<TokenResponse>('/api/auth/login', { email, password }),

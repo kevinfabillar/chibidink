@@ -45,7 +45,11 @@ services.AddHttpClient<IEmailSender, BrevoEmailSender>(c => c.Timeout = TimeSpan
 
 services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, o =>
 {
-    o.BearerTokenExpiration = TimeSpan.FromDays(7);
+    // A sign-in lasts a year. The app renews it the day before it runs out (POST /api/auth/refresh), so players who
+    // keep using the app stay signed in; a year away signs them out. Signing out, a password reset (new security
+    // stamp) or a ban still ends it at once: AccountAccess refuses those tokens on every request.
+    o.BearerTokenExpiration = TimeSpan.FromDays(365);
+    o.RefreshTokenExpiration = TimeSpan.FromDays(365);
     o.Events = new BearerTokenEvents
     {
         // Browsers can't set headers on WebSocket connections, so SignalR sends the token in the query string.

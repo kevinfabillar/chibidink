@@ -4,37 +4,42 @@ namespace ChibiDink.Domain.Matchmaking;
 
 /// <summary>
 /// Fills courts one at a time. Two modes:
-/// - Fair Match: equal play. Rotation decides everything; skill is ignored (partners still rotate).
-/// - Skill Based: still a fair match (equal games first), but among players who are equally due, four of the
-///   same level (Beginner, Intermediate, Advanced) are preferred. To keep a court one level the queue may call
-///   someone with one extra game, never two; otherwise the closest mix plays (marked mixed-skill).
+/// - Fair Match: longest wait first. Rotation decides everything; skill is ignored (partners still rotate).
+/// - Skill Based: the same waiting rules, but among players who have waited about as long, four of the same level
+///   (Beginner, Intermediate, Advanced) are preferred; otherwise the closest mix plays (marked mixed-skill).
 /// In this order of importance:
-/// 1. Players with fewer games this session go first (equal-game rotation).
-/// 2. Anyone waiting longer than the protection window jumps the line.
-/// 3. The player at the front of the line is always included, so nobody is skipped forever.
-/// 4. Among nearby candidates, prefer groups with balanced teams and fresh partner/opponent pairs.
+/// 1. Whoever has waited longest goes first; the player at the front of the line is always included.
+/// 2. Players who started waiting together (the four off one court) go fewest games first.
+/// 3. Among players who have waited about as long, prefer groups with balanced teams and fresh partner/opponent
+///    pairs (and in Skill Based, one level).
 /// A court is never left empty just because the best group is imperfectly balanced.
 /// Fixed partners (both waiting) always go on together, on the same team.
 /// </summary>
 public sealed class FairRotationMatchmaker(FairRotationMatchmaker.Weights? weights = null) : IMatchmakingStrategy
 {
-    /// <summary>How strongly each concern pulls. Rotation fairness dominates by design.</summary>
+    /// <summary>How strongly each concern pulls. Waiting time dominates by design.</summary>
     public sealed record Weights(
+        // Each minute someone waited less than the longest-waiting player costs 50: more than any concern below, so
+        // whoever has waited longest goes first.
+        double WaitedLess = 10,
+        // Players who started waiting together (the four off one court) go fewest games first: an extra game (40)
+        // costs more than a mixed-level court or a repeat of last game's group.
         double ExtraGames = 40,
-        double QueuePosition = 4,
+        double QueuePosition = 1,
         double SkillGap = 12,
-        // Skill Based: a court mixing levels costs 75, more than one extra game (40) but less than two (80). So to
-        // keep a court one level the queue may call someone with one extra game, never two: games stay as even as
-        // Fair Match. Each Beginner–Advanced pair on a mixed court adds 20, so a level that can't make a four of
-        // its own (e.g. two Advanced) mixes with the level next to it (Intermediate) whenever they're due.
-        double MixedLevels = 75,
-        double LevelsApart = 20,
+        // Skill Based: a court mixing levels costs 30, and each Beginner–Advanced pair on it 2 more (at most 38):
+        // less than a minute of waiting or one extra game. So the level only decides between players who started
+        // waiting together and have played as much.
+        // Beginner–Advanced pairs cost a little, so a level that can't make a four of its own (e.g. two Advanced)
+        // mixes with the level next to it (Intermediate) when that's just as fair.
+        double MixedLevels = 30,
+        double LevelsApart = 2,
         // Skill Based: a level has fewer players, so partners repeat more; partner variety (repeat partners,
         // back to back) counts a quarter as much, or it would keep breaking same-level courts apart. The same
         // four twice in a row and last game's partners together stay ruled out.
         double SkillBasedVariety = 0.25,
         // Teaming up again is allowed but made rare, and rarer each time: n earlier games together costs
-        // 20 × (1 + 2 + … + n), so 20, 60, 120… Fair turns (an extra game costs 40) still come first.
+        // 20 × (1 + 2 + … + n), so 20, 60, 120…
         double RepeatPartner = 20,
         double RepeatOpponent = 2,
         // Per pair of players who were in the same game last time: the same four twice in a row costs 6 × 30,
@@ -46,9 +51,8 @@ public sealed class FairRotationMatchmaker(FairRotationMatchmaker.Weights? weigh
         // (if the same four must play, they at least swap partners).
         double SamePartnerAgain = 10_000,
         // Winners vs Losers brackets take turns. Winners' bracket = won their last game, or new (no games yet).
-        // A court from the bracket whose turn it is costs 0, from the other bracket 20, mixing the two 60: a bit
-        // more than one extra game (40) but less than two (80). So to keep a bracket together the queue may call
-        // someone with one extra game, never two: everyone stays within about a game of each other.
+        // A court from the bracket whose turn it is costs 0, from the other bracket 20, mixing the two 60: brackets
+        // mostly decide between players who started waiting together.
         double OtherBracket = 20,
         double MixedBrackets = 60,
         int LookAhead = 6);
@@ -98,14 +102,14 @@ public sealed class FairRotationMatchmaker(FairRotationMatchmaker.Weights? weigh
     {
         var anchor = queue[anchorIndex];
         var rest = queue.Where((_, i) => i != anchorIndex).ToList();
+        // Both modes look the same distance down the line, so Skill Based never reaches past people who have
+        // waited longer (late arrivals included) to find someone of the same level.
         var window = rest.Take(needed - 1 + _w.LookAhead).ToList();
-        // Skill Based: the anchor's level may be further back in line; look at as many of them too.
-        if (skillBased)
-            window.AddRange(rest.Skip(window.Count).Where(c => SkillLevel.TierOf(c.Skill) == SkillLevel.TierOf(anchor.Skill)).Take(needed - 1 + _w.LookAhead));
         // Someone's partner may be further back in line: bring partners of the window into it.
         foreach (var partner in rest.Skip(window.Count).Where(c => c.PartnerId is { } p && (p == anchor.UserId || window.Any(w => w.UserId == p))).ToList())
             window.Add(partner);
         var minGames = queue.Min(c => c.CompletedGames);
+        var longestWaiting = queue.Min(c => c.WaitingSince);
         var position = queue.Select((c, i) => (c.UserId, i)).ToDictionary(x => x.UserId, x => x.i);
 
         ProposedLineup? best = null;
@@ -115,7 +119,8 @@ public sealed class FairRotationMatchmaker(FairRotationMatchmaker.Weights? weigh
         {
             var group = others.Prepend(anchor).ToList();
             if (!KeepsPairsTogether(group)) continue;
-            var rotationCost = group.Sum(c => (c.CompletedGames - minGames) * _w.ExtraGames + position[c.UserId] * _w.QueuePosition);
+            var rotationCost = group.Sum(c => (c.WaitingSince - longestWaiting).TotalMinutes * _w.WaitedLess
+                                              + (c.CompletedGames - minGames) * _w.ExtraGames + position[c.UserId] * _w.QueuePosition);
 
             var tierSpread = group.Max(c => SkillLevel.TierOf(c.Skill)) - group.Min(c => SkillLevel.TierOf(c.Skill));
             var levelCost = !skillBased || tierSpread == 0 ? 0
