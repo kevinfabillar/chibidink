@@ -106,7 +106,8 @@ public sealed class MatchmakingService(
             TimeSpan.FromMinutes(session.Settings.WaitProtectionMinutes),
             session.Settings.Mode,
             winnersVsLosers,
-            winnersVsLosers && MatchmakingCandidates.WinnersBracketNext(recent.Concat(await matches.ListLiveAsync(session.Id, ct))));
+            winnersVsLosers && MatchmakingCandidates.WinnersBracketNext(recent.Concat(await matches.ListLiveAsync(session.Id, ct))),
+            session.FewestGames());
 
         var lineups = strategy.FindLineups(request);
         var live = holdToMix ? await matches.ListLiveAsync(session.Id, ct) : [];

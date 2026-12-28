@@ -67,7 +67,8 @@ public sealed class TenPlayerThreeHourSimulationTests(ITestOutputHelper output)
 
             var candidates = Enumerable.Range(0, players).Where(i => arrived[i] && !playing[i])
                 .Select(i => new QueueCandidate(ids[i], tier[i], games[i] + credit[i], waitingSince[i])).ToList();
-            var lineup = matchmaker.FindLineups(new MatchmakingRequest(MatchFormat.Doubles, 1, candidates, history, now, 1.0, TimeSpan.FromMinutes(20), mode)).SingleOrDefault();
+            var lineup = matchmaker.FindLineups(new MatchmakingRequest(MatchFormat.Doubles, 1, candidates, history, now, 1.0, TimeSpan.FromMinutes(20), mode,
+                FewestGames: Enumerable.Range(0, players).Where(i => arrived[i]).Min(i => games[i] + credit[i] + (playing[i] ? 1 : 0)))).SingleOrDefault();
             if (lineup is null) { freeAt[c] = now.AddMinutes(1); continue; }
 
             var a = lineup.TeamA.Select(id => Array.IndexOf(ids, id)).ToArray();

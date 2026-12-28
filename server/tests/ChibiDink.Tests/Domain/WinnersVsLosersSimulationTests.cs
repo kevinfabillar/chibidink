@@ -53,7 +53,8 @@ public sealed class WinnersVsLosersSimulationTests(ITestOutputHelper output)
             var candidates = Enumerable.Range(0, players).Where(i => !playing[i])
                 .Select(i => new QueueCandidate(ids[i], 2, games[i], waitingSince[i], LastWon: lastWon[i])).ToList();
             var lineup = matchmaker.FindLineups(new MatchmakingRequest(MatchFormat.Doubles, 1, candidates, history, now, 1.0,
-                TimeSpan.FromMinutes(20), WinnersVsLosers: winnersVsLosers, WinnersBracketNext: winnersNext)).SingleOrDefault();
+                TimeSpan.FromMinutes(20), WinnersVsLosers: winnersVsLosers, WinnersBracketNext: winnersNext,
+                FewestGames: Enumerable.Range(0, players).Min(i => games[i] + (playing[i] ? 1 : 0)))).SingleOrDefault();
             if (lineup is null) { freeAt[c] = now.AddMinutes(1); continue; }
 
             var a = lineup.TeamA.Select(id => Array.IndexOf(ids, id)).ToArray();

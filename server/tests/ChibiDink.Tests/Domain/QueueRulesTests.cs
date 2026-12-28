@@ -42,9 +42,9 @@ public sealed class QueueRulesTests
     [InlineData(QueueMode.FairMatch, false)]
     [InlineData(QueueMode.SkillBased, false)]
     [InlineData(QueueMode.FairMatch, true)]
-    public void Waiting_past_20_minutes_jumps_the_line_even_with_more_games(QueueMode mode, bool winnersVsLosers)
+    public void Waiting_past_20_minutes_jumps_the_line_even_with_a_game_more(QueueMode mode, bool winnersVsLosers)
     {
-        var longWait = P(games: 3, waited: 25, skill: 2, lastWon: false);
+        var longWait = P(games: 2, waited: 25, skill: 2, lastWon: false);
         var line = Enumerable.Range(0, 7).Select(i => P(games: 1, waited: 6 - i % 3, skill: 2, lastWon: true)).Append(longWait).ToList();
 
         Assert.Contains(longWait.UserId, Four(Next(line, mode, winnersVsLosers: winnersVsLosers)));
@@ -54,12 +54,26 @@ public sealed class QueueRulesTests
     [InlineData(QueueMode.FairMatch, false)]
     [InlineData(QueueMode.SkillBased, false)]
     [InlineData(QueueMode.FairMatch, true)]
-    public void Fewest_games_go_first(QueueMode mode, bool winnersVsLosers)
+    public void Two_games_ahead_waits_behind_everyone_however_long_they_waited(QueueMode mode, bool winnersVsLosers)
     {
+        // Game counts stay within two of each other: those two games ahead go last, even after a longer wait.
         var due = Enumerable.Range(0, 4).Select(i => P(games: 1, waited: 3, skill: 2, lastWon: i < 2)).ToList();
         var ahead = Enumerable.Range(0, 4).Select(_ => P(games: 3, waited: 10, skill: 2, lastWon: true)).ToList();
 
         Assert.True(Four(Next([.. ahead, .. due], mode, winnersVsLosers: winnersVsLosers)).SetEquals(due.Select(p => p.UserId)));
+    }
+
+    [Theory]
+    [InlineData(QueueMode.FairMatch, false)]
+    [InlineData(QueueMode.SkillBased, false)]
+    [InlineData(QueueMode.FairMatch, true)]
+    public void Longest_wait_goes_first_even_with_a_game_more(QueueMode mode, bool winnersVsLosers)
+    {
+        // Waiting time decides, not games: a game more doesn't hold anyone back (two more would).
+        var fewer = Enumerable.Range(0, 4).Select(i => P(games: 1, waited: 3, skill: 2, lastWon: i < 2)).ToList();
+        var waitedLonger = Enumerable.Range(0, 4).Select(_ => P(games: 2, waited: 12, skill: 2, lastWon: true)).ToList();
+
+        Assert.True(Four(Next([.. fewer, .. waitedLonger], mode, winnersVsLosers: winnersVsLosers)).SetEquals(waitedLonger.Select(p => p.UserId)));
     }
 
     [Fact]
@@ -117,9 +131,9 @@ public sealed class QueueRulesTests
     [Fact]
     public void Skill_based_puts_four_of_one_level_on_a_court()
     {
-        // Same line as above: Skill Based waits for a same-level four (the front player's Beginners).
-        var beginners = new[] { P(waited: 10, skill: 1), P(waited: 8, skill: 1), P(waited: 2, skill: 1), P(waited: 1, skill: 1) };
-        var intermediates = new[] { P(waited: 9, skill: 3), P(waited: 7, skill: 3) };
+        // Waited about as long (within a couple of minutes): Skill Based makes a same-level four.
+        var beginners = new[] { P(waited: 10, skill: 1), P(waited: 10, skill: 1), P(waited: 9, skill: 1), P(waited: 9, skill: 1) };
+        var intermediates = new[] { P(waited: 9, skill: 3), P(waited: 9, skill: 3) };
 
         var lineup = Next([.. beginners, .. intermediates], QueueMode.SkillBased);
 

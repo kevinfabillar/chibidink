@@ -17,8 +17,8 @@ public sealed class BackToBackTests
     [Fact]
     public void The_four_who_just_played_are_not_put_back_on_together_when_others_are_waiting()
     {
-        // Court 1 just finished A,B vs C,D; court 2 finished E,F vs G,H a bit earlier. A–D are at the front.
-        var p = Enumerable.Range(0, 8).Select(i => Player(waitedMinutes: 20 - i)).ToList();
+        // Court 1 finished A,B vs C,D and court 2 E,F vs G,H at about the same time.
+        var p = Enumerable.Range(0, 8).Select(i => Player(waitedMinutes: i < 4 ? 2 : 1)).ToList();
         var history = new PairingHistory();
         history.AddMatch([p[0].UserId, p[1].UserId], [p[2].UserId, p[3].UserId]); // newest first
         history.AddMatch([p[4].UserId, p[5].UserId], [p[6].UserId, p[7].UserId]);
@@ -26,7 +26,6 @@ public sealed class BackToBackTests
         var lineup = Assert.Single(_matchmaker.FindLineups(Request(p, history)));
         var picked = lineup.TeamA.Concat(lineup.TeamB).ToHashSet();
 
-        Assert.Contains(p[0].UserId, picked); // the front of the line still goes first
         Assert.False(picked.SetEquals(p.Take(4).Select(x => x.UserId)), "Same four as last game");
         Assert.Equal(2, picked.Count(id => p.Take(4).Any(x => x.UserId == id))); // a 2 + 2 mix of the two games
     }
@@ -34,8 +33,8 @@ public sealed class BackToBackTests
     [Fact]
     public void Last_games_partners_and_opponents_are_kept_apart_when_possible()
     {
-        // Only A's last game matters: A played with B against C,D. E,F,G are fresh.
-        var p = Enumerable.Range(0, 7).Select(i => Player(waitedMinutes: 20 - i)).ToList();
+        // Only A's last game matters: A played with B against C,D. E,F,G are fresh. All waited about as long.
+        var p = Enumerable.Range(0, 7).Select(i => Player(waitedMinutes: i == 0 ? 6 : 5)).ToList();
         var history = new PairingHistory();
         history.AddMatch([p[0].UserId, p[1].UserId], [p[2].UserId, p[3].UserId]);
 
@@ -49,9 +48,9 @@ public sealed class BackToBackTests
     [Fact]
     public void The_same_four_never_play_again_even_when_everyone_else_has_played_much_more()
     {
-        // A–D just played and have 1 game; E–H have 6 games each. Fairness alone would put A–D back on.
+        // A–D just played and have 1 game; E–H have a game more (within the 2-game cap) and waited less.
         var p = Enumerable.Range(0, 4).Select(i => Player(waitedMinutes: 20 - i, games: 1))
-            .Concat(Enumerable.Range(0, 4).Select(i => Player(waitedMinutes: 10 - i, games: 6))).ToList();
+            .Concat(Enumerable.Range(0, 4).Select(i => Player(waitedMinutes: 10 - i, games: 2))).ToList();
         var history = new PairingHistory();
         history.AddMatch([p[0].UserId, p[1].UserId], [p[2].UserId, p[3].UserId]);
 

@@ -9,8 +9,8 @@ namespace ChibiDink.Domain.Matchmaking;
 ///   (Beginner, Intermediate, Advanced) are preferred; otherwise the closest mix plays (marked mixed-skill).
 /// In this order of importance:
 /// 1. Whoever has waited longest goes first; the player at the front of the line is always included.
-/// 2. Players who started waiting together (the four off one court) go fewest games first.
-/// 3. Among players who have waited about as long, prefer groups with balanced teams and fresh partner/opponent
+///    Games only count to stop anyone getting QueuePriority.MaxGamesAhead games ahead of a waiting player.
+/// 2. Among players who have waited about as long, prefer groups with balanced teams and fresh partner/opponent
 ///    pairs (and in Skill Based, one level).
 /// A court is never left empty just because the best group is imperfectly balanced.
 /// Fixed partners (both waiting) always go on together, on the same team.
@@ -19,17 +19,18 @@ public sealed class FairRotationMatchmaker(FairRotationMatchmaker.Weights? weigh
 {
     /// <summary>How strongly each concern pulls. Waiting time dominates by design.</summary>
     public sealed record Weights(
-        // Each minute someone waited less than the longest-waiting player costs 50: more than any concern below, so
-        // whoever has waited longest goes first.
+        // Each minute someone waited less than the longest-waiting player costs 10, so the concerns below (level,
+        // partner variety, brackets) only decide between players who have waited within a few minutes of each other.
         double WaitedLess = 10,
-        // Players who started waiting together (the four off one court) go fewest games first: an extra game (40)
-        // costs more than a mixed-level court or a repeat of last game's group.
+        // Between players who waited within about 4 minutes of each other, fewer games goes first: this keeps game
+        // counts within about one of each other. Late arrivals start level with the fewest, so this never favours them.
         double ExtraGames = 40,
+        // Someone QueuePriority.MaxGamesAhead games ahead of a waiting player only plays when nobody else can.
+        double TooFarAhead = 100_000,
         double QueuePosition = 1,
         double SkillGap = 12,
         // Skill Based: a court mixing levels costs 30, and each Beginner–Advanced pair on it 2 more (at most 38):
-        // less than a minute of waiting or one extra game. So the level only decides between players who started
-        // waiting together and have played as much.
+        // under 4 minutes of waiting. So the level only decides between players who have waited about as long.
         // Beginner–Advanced pairs cost a little, so a level that can't make a four of its own (e.g. two Advanced)
         // mixes with the level next to it (Intermediate) when that's just as fair.
         double MixedLevels = 30,
@@ -66,7 +67,7 @@ public sealed class FairRotationMatchmaker(FairRotationMatchmaker.Weights? weigh
         var present = request.Candidates.Select(c => c.UserId).ToHashSet();
         var queue = QueuePriority.Order(
             request.Candidates.Select(c => c.PartnerId is { } p && !present.Contains(p) ? c with { PartnerId = null } : c),
-            request.Now, request.WaitProtection).ToList();
+            request.Now, request.WaitProtection, request.FewestGames).ToList();
         var lineups = new List<ProposedLineup>();
 
         var skillBased = request.Mode == Sessions.QueueMode.SkillBased;
@@ -108,8 +109,8 @@ public sealed class FairRotationMatchmaker(FairRotationMatchmaker.Weights? weigh
         // Someone's partner may be further back in line: bring partners of the window into it.
         foreach (var partner in rest.Skip(window.Count).Where(c => c.PartnerId is { } p && (p == anchor.UserId || window.Any(w => w.UserId == p))).ToList())
             window.Add(partner);
-        var minGames = queue.Min(c => c.CompletedGames);
         var longestWaiting = queue.Min(c => c.WaitingSince);
+        var fewestGames = QueuePriority.Fewest(queue, request.FewestGames);
         var position = queue.Select((c, i) => (c.UserId, i)).ToDictionary(x => x.UserId, x => x.i);
 
         ProposedLineup? best = null;
@@ -120,7 +121,9 @@ public sealed class FairRotationMatchmaker(FairRotationMatchmaker.Weights? weigh
             var group = others.Prepend(anchor).ToList();
             if (!KeepsPairsTogether(group)) continue;
             var rotationCost = group.Sum(c => (c.WaitingSince - longestWaiting).TotalMinutes * _w.WaitedLess
-                                              + (c.CompletedGames - minGames) * _w.ExtraGames + position[c.UserId] * _w.QueuePosition);
+                                              + (c.CompletedGames - fewestGames) * _w.ExtraGames
+                                              + position[c.UserId] * _w.QueuePosition
+                                              + (QueuePriority.IsTooFarAhead(c, fewestGames) ? _w.TooFarAhead : 0));
 
             var tierSpread = group.Max(c => SkillLevel.TierOf(c.Skill)) - group.Min(c => SkillLevel.TierOf(c.Skill));
             var levelCost = !skillBased || tierSpread == 0 ? 0

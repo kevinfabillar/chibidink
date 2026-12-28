@@ -26,7 +26,10 @@ public sealed record MatchmakingRequest(
     bool WinnersVsLosers = false,
     // Winners vs Losers: the bracket whose turn it is (the opposite of the last game's). Courts filled in one
     // pass take turns from here.
-    bool WinnersBracketNext = true);
+    bool WinnersBracketNext = true,
+    // Fewest games of anyone in the session, on court too (a game in progress counts as played). The 2-game cap
+    // (QueuePriority.MaxGamesAhead) measures from it; null = from the waiting players only.
+    int? FewestGames = null);
 
 /// <summary>A group the matchmaker wants to put on a court.</summary>
 /// <param name="WinnersBracket">Winners vs Losers: true = winners' bracket, false = losers', null = mixed or off.</param>

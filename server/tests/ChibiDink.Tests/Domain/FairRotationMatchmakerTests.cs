@@ -31,7 +31,7 @@ public sealed class FairRotationMatchmakerTests
     }
 
     [Fact]
-    public void Players_with_fewer_games_go_first()
+    public void Players_two_games_ahead_go_after_everyone_else()
     {
         var rested = Enumerable.Range(0, 4).Select(_ => Player(games: 1, waitedMinutes: 1)).ToList();
         var busy = Enumerable.Range(0, 4).Select(_ => Player(games: 3, waitedMinutes: 10)).ToList();
@@ -44,7 +44,7 @@ public sealed class FairRotationMatchmakerTests
     [Fact]
     public void Long_waiting_player_is_protected_even_with_more_games()
     {
-        var veteran = Player(games: 4, waitedMinutes: 25);
+        var veteran = Player(games: 1, waitedMinutes: 25);
         var others = Enumerable.Range(0, 6).Select(_ => Player(games: 0, waitedMinutes: 2)).ToList();
 
         var lineup = Assert.Single(_matchmaker.FindLineups(Request([.. others, veteran])));
@@ -67,8 +67,8 @@ public sealed class FairRotationMatchmakerTests
     [Fact]
     public void Skill_based_puts_four_of_the_same_tier_together()
     {
-        // Queue order: beginner, intermediate, beginner, intermediate, ... — two full tiers.
-        var players = Enumerable.Range(0, 8).Select(i => Player(i % 2 == 0 ? 1 : 3, waitedMinutes: 20 - i)).ToList();
+        // Beginner, intermediate, beginner, ...: two full tiers, all waiting about as long.
+        var players = Enumerable.Range(0, 8).Select(i => Player(i % 2 == 0 ? 1 : 3, waitedMinutes: 10 - i / 4)).ToList();
 
         var lineups = _matchmaker.FindLineups(Request(players, courts: 2, mode: QueueMode.SkillBased));
 
@@ -108,11 +108,13 @@ public sealed class FairRotationMatchmakerTests
     [Fact]
     public void Nobody_is_skipped_forever_over_many_rounds()
     {
-        // 10 players, 2 courts, play 10 rounds: game counts should never drift by more than 1.
+        // 10 players, 2 courts, play 10 rounds: nobody sits out two rounds in a row, and game counts never drift
+        // past the 2-game cap.
         var games = Enumerable.Range(0, 10).ToDictionary(_ => Guid.NewGuid(), _ => 0);
         var waiting = games.Keys.ToDictionary(id => id, _ => Now);
         var history = new GameLog();
 
+        var satOut = new HashSet<Guid>();
         for (var round = 0; round < 10; round++)
         {
             var now = Now.AddMinutes(15 * round);
@@ -129,7 +131,10 @@ public sealed class FairRotationMatchmakerTests
                     waiting[id] = now.AddMinutes(14);
                 }
             }
-            Assert.True(games.Values.Max() - games.Values.Min() <= 1, $"Round {round}: unfair spread");
+            var picked = lineups.SelectMany(Picked).ToHashSet();
+            Assert.True(satOut.All(picked.Contains), $"Round {round}: someone sat out twice in a row");
+            satOut = games.Keys.Where(id => !picked.Contains(id)).ToHashSet();
+            Assert.True(games.Values.Max() - games.Values.Min() <= QueuePriority.MaxGamesAhead, $"Round {round}: unfair spread");
         }
     }
 }
