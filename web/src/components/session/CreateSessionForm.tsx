@@ -51,7 +51,7 @@ export function CreateSessionForm() {
         scheduledAt: new Date(when).toISOString(),
         format: 'Doubles',
         courtCount: courts,
-        settings: { ...DEFAULT_SETTINGS, mode, winBy: deuce ? 2 : 1, winnersVsLosers: mode === 'FairMatch' && winnersVsLosers },
+        settings: { ...DEFAULT_SETTINGS, mode, winBy: deuce ? 2 : 1, winnersVsLosers },
       })
       // Not started yet: players can join and check in; games begin when the organizer taps Start session.
       return created
@@ -77,17 +77,17 @@ export function CreateSessionForm() {
             icon={<Users className="size-6" />}
             title="Fair Match"
             badge="Best for most groups"
-            text="Everyone gets the same number of games. The app calls the four people who have played the least."
+            text="Whoever has waited longest plays next. Partners rotate, and you go to the back of the line after each game."
           />
           <ModeCard
             selected={mode === 'SkillBased'}
             onClick={() => setMode('SkillBased')}
             icon={<Scale className="size-6" />}
             title="Skill Based"
-            text="Players are grouped by level (Beginner, Intermediate, Advanced), while everyone still gets about the same number of games. Good when levels differ a lot."
+            text="Players are grouped by level (Beginner, Intermediate, Advanced). Whoever has waited longest still plays first. Good when levels differ a lot."
           />
         </div>
-        {mode === 'FairMatch' && <WinnersVsLosersSwitch checked={winnersVsLosers} onChange={setWinnersVsLosers} />}
+        <WinnersVsLosersSwitch checked={winnersVsLosers} onChange={setWinnersVsLosers} />
         <p className="mt-2 text-xs text-muted">Not sure? Pick Fair Match. You can switch later.</p>
       </Step>
 
@@ -143,13 +143,13 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   )
 }
 
-/** Fair Match option: group last game's winners together and losers together (waiting time still comes first). */
+/** Fair Match or Skill Based option: group last game's winners together and losers together (waiting time still comes first). */
 export function WinnersVsLosersSwitch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <div className="mt-2.5 flex items-center justify-between gap-3 rounded-2xl bg-night/70 p-3">
       <div>
         <div className="font-semibold">Winners vs losers</div>
-        <div className="text-xs text-muted">Winners (and new players) play together, then losers play together, taking turns. Everyone still gets about the same number of games.</div>
+        <div className="text-xs text-muted">Winners (and new players) play together, then losers play together, taking turns. Whoever has waited longest still plays first.</div>
       </div>
       <Toggle label="Winners vs losers" checked={checked} onChange={onChange} />
     </div>

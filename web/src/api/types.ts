@@ -96,7 +96,7 @@ export interface SessionSettings {
   winBy: number
   autoMatchmaking: boolean
   openAdmission: boolean
-  /** Fair Match only: winners of their last game play winners, losers play losers (equal games still first). */
+  /** Fair Match or Skill Based: winners of their last game play winners, losers play losers (longest wait still first). */
   winnersVsLosers?: boolean
 }
 

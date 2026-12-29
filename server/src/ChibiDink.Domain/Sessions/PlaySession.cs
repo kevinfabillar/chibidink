@@ -109,9 +109,9 @@ public sealed class PlaySession : Entity
     }
 
     /// <summary>
-    /// Puts a player in the line (joining, or checking back in). Arriving after games have been played, they
-    /// start level with the present player who has the fewest games, so a late arrival joins the rotation
-    /// instead of playing game after game to catch up with people who were there from the start.
+    /// Puts a player in the line (joining, or checking back in). The line goes by waiting time only, so a late
+    /// arrival simply joins the back. They are also given a games credit (level with the present player who has
+    /// the fewest games); the queue doesn't use it today, it is only kept on record.
     /// </summary>
     public void CheckIn(SessionParticipant participant, DateTimeOffset now)
     {

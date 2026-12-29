@@ -208,6 +208,19 @@ public sealed class QueueRulesTests
     }
 
     [Fact]
+    public void Winners_vs_losers_works_in_skill_based_too()
+    {
+        // Eight Intermediates, all waited about as long: four won their last game, four lost. Winners' turn.
+        var winners = Enumerable.Range(0, 4).Select(_ => P(waited: 10, skill: 2, lastWon: true)).ToList();
+        var losers = Enumerable.Range(0, 4).Select(_ => P(waited: 10, skill: 2, lastWon: false)).ToList();
+
+        var lineup = Next([.. losers, .. winners], QueueMode.SkillBased, winnersVsLosers: true, winnersNext: true);
+
+        Assert.True(Four(lineup).SetEquals(winners.Select(p => p.UserId)));
+        Assert.True(lineup.WinnersBracket);
+    }
+
+    [Fact]
     public void Winners_vs_losers_off_brackets_dont_matter()
     {
         // Same line as the turn test, switch off: plain Fair Match order (the front four by waiting time).

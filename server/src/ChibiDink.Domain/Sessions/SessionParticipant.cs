@@ -21,13 +21,13 @@ public sealed class SessionParticipant : Entity
     public int CompletedGames { get; private set; }
 
     /// <summary>
-    /// Games counted for the queue (not standings) for time away: someone who checks in late, or comes back
-    /// after checking out, starts level with the player who has the fewest games instead of 0, so they join
-    /// the rotation rather than jumping ahead of everyone who was there.
+    /// Games credited for time away (not standings): someone who checks in late, or comes back after checking
+    /// out, is credited up to the player who has the fewest games. The queue goes by waiting time only and
+    /// doesn't read this; it is kept on record.
     /// </summary>
     public int GamesCredit { get; private set; }
 
-    /// <summary>Games the queue goes by: games played plus <see cref="GamesCredit"/>.</summary>
+    /// <summary>Games played plus <see cref="GamesCredit"/>. Not used to order the line.</summary>
     public int QueueGames => CompletedGames + GamesCredit;
     public int CompletedMinutes { get; private set; }
     public int Wins { get; private set; }

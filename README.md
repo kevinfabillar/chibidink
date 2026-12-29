@@ -89,7 +89,7 @@ and participants consistent on every transition; setters are private, so service
 
 ### Fairness and safety
 
-- Matchmaker priority: long-waiting players (past the protection window) → fewest games → longest wait.
+- Matchmaker priority: long-waiting players (past the protection window) → longest wait. Games played don't count.
   The front-of-line player is always included, so nobody is skipped forever. Among nearby candidates it prefers
   balanced teams and fresh partner/opponent pairings, but never leaves a court empty for a perfect balance.
 - Every change to a session runs inside a transaction holding a PostgreSQL advisory lock for that session.

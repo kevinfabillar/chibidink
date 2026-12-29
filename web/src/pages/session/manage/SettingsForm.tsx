@@ -28,7 +28,7 @@ export function SettingsForm({ session }: { session: SessionDetail }) {
           ]}
         />
         <p className="mt-1.5 text-xs text-muted">{modeText[s.mode]}</p>
-        {s.mode === 'FairMatch' && <WinnersVsLosersSwitch checked={!!s.winnersVsLosers} onChange={(v) => set('winnersVsLosers', v)} />}
+        <WinnersVsLosersSwitch checked={!!s.winnersVsLosers} onChange={(v) => set('winnersVsLosers', v)} />
       </Row>
       <Row label="Game to">
         <Segmented label="Points to win" value={s.pointsToWin} onChange={(v) => set('pointsToWin', v)} options={[11, 15, 21].map((n) => ({ value: n, label: n }))} />

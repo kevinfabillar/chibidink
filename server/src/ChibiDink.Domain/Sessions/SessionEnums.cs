@@ -28,9 +28,9 @@ public enum ParticipantStatus
 /// <summary>How the shared queue picks the next four players.</summary>
 public enum QueueMode
 {
-    /// <summary>Equal play: fewest games first, then longest wait. Skill is ignored.</summary>
+    /// <summary>Longest wait first; games played don't count. Skill is ignored.</summary>
     FairMatch = 1,
-    /// <summary>Still equal games first, but same-level courts (Beginner, Intermediate, Advanced) are preferred among players who are due.</summary>
+    /// <summary>Still longest wait first, but same-level courts (Beginner, Intermediate, Advanced) are preferred among players who have waited about as long.</summary>
     SkillBased = 2,
 }
 

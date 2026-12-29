@@ -95,7 +95,7 @@ public sealed class MatchmakingService(
         var held = session.PlannedGroups.SelectMany(g => g.Players).ToHashSet();
         var recent = await matches.ListRecentCompletedAsync(session.Id, HistoryDepth, ct);
         var history = HistoryOf(recent);
-        var winnersVsLosers = session.Settings.Mode == QueueMode.FairMatch && session.Settings.WinnersVsLosers;
+        var winnersVsLosers = session.Settings.WinnersVsLosers; // Fair Match and Skill Based
         var request = new MatchmakingRequest(
             session.Format,
             freeCourts.Count - created,

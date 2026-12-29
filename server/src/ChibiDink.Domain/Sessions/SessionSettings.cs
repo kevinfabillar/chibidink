@@ -25,9 +25,9 @@ public sealed record SessionSettings
     public int WinBy { get; init; } = 1;
 
     /// <summary>
-    /// Fair Match only: winners' and losers' brackets take turns. Winners (and new players who haven't played
-    /// yet) play together in one game, losers in the next, and so on. Equal games still come first; brackets only
-    /// decide between players who are equally due.
+    /// Fair Match or Skill Based: winners' and losers' brackets take turns. Winners (and new players who haven't
+    /// played yet) play together in one game, losers in the next, and so on. Waiting time still comes first; brackets
+    /// (and in Skill Based, levels) only decide between players who have waited about as long.
     /// </summary>
     public bool WinnersVsLosers { get; init; }
 

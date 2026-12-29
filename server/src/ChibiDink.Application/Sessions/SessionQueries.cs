@@ -148,7 +148,7 @@ public sealed class SessionQueries(
         // at a time; the matchmaker still checks every session before it actually puts anyone on a court.)
         IReadOnlySet<Guid> busy = live.SelectMany(m => m.PlayerIds).ToHashSet();
         // Not still playing, not held for a lined-up group, and fixed partners together.
-        var winnersVsLosers = session.Settings.Mode == QueueMode.FairMatch && session.Settings.WinnersVsLosers;
+        var winnersVsLosers = session.Settings.WinnersVsLosers; // Fair Match and Skill Based
         var candidates = MatchmakingCandidates.Build(session, busy, held, winnersVsLosers ? MatchmakingCandidates.LastResults(completed) : null);
         var request = new MatchmakingRequest(
             session.Format, Math.Max(1, session.Courts.Count), candidates, history, clock.UtcNow,
