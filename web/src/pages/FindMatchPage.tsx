@@ -34,7 +34,7 @@ export function FindMatchPage() {
   if (current) return <Navigate to={`/sessions/${current.id}`} replace />
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-2xl lg:max-w-4xl">
       <TopBar title="Queue" sub="Doubles open play: check in, and the app calls the next four to the court." />
 
       <div className="mb-5 flex items-end justify-center">

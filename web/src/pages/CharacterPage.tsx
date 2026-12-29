@@ -36,17 +36,17 @@ function CharacterScreen({ profile }: { profile: Profile }) {
     setPose(profile.player.userId, POSES[(POSES.findIndex((x) => x.id === pose) + step + POSES.length) % POSES.length].id)
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl lg:max-w-5xl">
       <TopBar title="My Character" />
 
       <section className="relative overflow-hidden rounded-3xl border border-white/10 shadow-[0_24px_60px_-24px_rgb(163_72_250/0.6)]">
         <Scene id={profile.player.loadout.backgroundId} wide className="absolute inset-0 size-full" />
-        <div className="relative flex min-h-[24rem] flex-col sm:flex-row md:min-h-[30rem]">
+        <div className="relative flex min-h-[24rem] flex-col sm:flex-row md:min-h-[30rem] lg:min-h-[36rem]">
           {/* The stage spans the full width so the character stands in the middle of the scene; the menu floats on top. */}
           <div className="relative flex min-h-[21rem] flex-1 flex-col items-center justify-end pt-4 pb-3">
             <ArrowButton side="left" onClick={() => cycle(-1)} />
             <ArrowButton side="right" onClick={() => cycle(1)} />
-            <Avatar3D look={look} variant="full" pose={pose} live interactive pedestal animated className="relative z-10 w-[92%] max-w-96" title={profile.player.displayName} />
+            <Avatar3D look={look} variant="full" pose={pose} live interactive pedestal animated className="relative z-10 w-[92%] max-w-96 lg:max-w-[28rem]" title={profile.player.displayName} />
             <div className="relative z-10 -mt-6 flex max-w-[92%] items-center gap-2 rounded-full border border-white/15 bg-ink/95 py-1.5 pr-4 pl-4 font-display text-lg font-bold">
               <PlayerName player={profile.player} size="md" className="min-w-0 truncate text-lg" />
               <span className="rounded-md border border-lime/70 px-1.5 text-sm text-lime">Lv {profile.progress.level}</span>

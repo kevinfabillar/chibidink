@@ -31,7 +31,7 @@ export function FriendsPage() {
   const { myCode, maxFriends, friends: list, incoming, outgoing } = friends.data
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-2xl lg:max-w-4xl">
       <TopBar title="Friends" />
 
       <div className="mb-5 flex items-center gap-2">

@@ -45,7 +45,7 @@ export function ShopPage() {
   const bannerLook = lookWith(lookOf(me.player), 'Outfit', 'cyber-set')
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl lg:max-w-6xl">
       <TopBar title="Shop" />
       <Chips value={tab} options={TABS} onChange={(t) => setTab(t)} />
 
@@ -79,7 +79,7 @@ export function ShopPage() {
       {list.length === 0 ? (
         <EmptyState icon={<PartyPopper className="size-7" />} title="All collected!" text="You own everything here. New items show up as you level up." />
       ) : (
-        <div className="grid grid-cols-3 gap-2.5 md:grid-cols-4">
+        <div className="grid grid-cols-3 gap-2.5 md:grid-cols-4 lg:grid-cols-6">
           {list.map((item) => (
             <ItemCard key={item.id} item={item} showPrice onClick={() => setSelectedId(item.id)} />
           ))}

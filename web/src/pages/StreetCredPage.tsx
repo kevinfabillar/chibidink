@@ -21,7 +21,7 @@ export function StreetCredPage() {
   const Icon = info.icon
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl lg:max-w-5xl">
       <TopBar back="/profile" title="Street Cred" sub="Kudos received × the number of different players who gave them. Many fans beat one friend." />
 
       {/* Kinds as icon tabs: skills, then character. */}

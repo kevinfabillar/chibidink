@@ -25,7 +25,7 @@ export function MyKudosPage() {
   const byKindMap = new Map(byKind.map((k) => [k.kind, k]))
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-2xl lg:max-w-5xl">
       <TopBar back="/profile" title="My kudos" />
 
       <section className="card mb-5 flex items-center gap-4 p-5">
@@ -45,7 +45,7 @@ export function MyKudosPage() {
           <Trophy className="size-4" /> Leaderboard
         </Link>
       </h2>
-      <ul className="mb-6 grid grid-cols-3 gap-2 sm:grid-cols-4">
+      <ul className="mb-6 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
         {KUDOS.map((k) => {
           const got = byKindMap.get(k.kind)
           const Icon = k.icon

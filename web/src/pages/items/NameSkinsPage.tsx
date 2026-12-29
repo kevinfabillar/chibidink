@@ -24,9 +24,9 @@ export function NameSkinsPage() {
   const selected = skins.find((i) => i.id === selectedId) ?? null
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl lg:max-w-6xl">
       <TopBar back="/items" title="Name Skins" sub="Premium. Your name shows like this in the queue, on courts and in the standings." />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {skins.map((item) => {
           const plate = nameplateVisual(item.id)
           return (

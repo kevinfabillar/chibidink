@@ -17,7 +17,7 @@ interface Props {
   sub?: ReactNode
   /** Path for the back arrow. */
   back?: string
-  /** Show the ChibiDink logo instead of a title (home). */
+  /** Show the ChibiDink logo instead of a title (home). With a title too, desktop shows the title (the sidebar has the logo). */
   logo?: boolean
 }
 
@@ -33,7 +33,10 @@ export function TopBar({ title, sub, back, logo }: Props) {
             </Link>
           )}
           {logo ? (
-            <Logo className="h-16" />
+            <>
+              <Logo className={clsx('h-16', title && 'lg:hidden')} />
+              {title && <h1 className="hidden truncate font-display text-4xl leading-none font-extrabold italic lg:block">{title}</h1>}
+            </>
           ) : (
             <h1 className="truncate font-display text-[1.4rem] leading-none font-extrabold italic min-[400px]:text-[1.7rem] md:text-4xl">{title}</h1>
           )}

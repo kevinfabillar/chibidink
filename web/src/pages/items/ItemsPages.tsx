@@ -34,9 +34,9 @@ export function ItemsHubPage() {
   const { me, cosmetics, error } = useItemsData()
   if (!me || !cosmetics) return <Loading error={error} />
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl lg:max-w-6xl">
       <TopBar title="Items" sub="Everything is cosmetic. Earn coins by playing verified matches." />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
         {HUB_SLOTS.map((slot) => {
           const items = cosmetics.items.filter((i) => i.slot === slot)
           const shown = items.find((i) => i.equipped) ?? items[0]
@@ -79,10 +79,10 @@ export function ItemGridPage({ slot }: { slot: 'Outfit' | 'Background' }) {
   const selected = cosmetics.items.find((i) => i.id === selectedId) ?? null
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl lg:max-w-6xl">
       <TopBar back="/items" title={slotInfo[slot].title} />
       <Chips value={filter} options={GRID_FILTERS[slot]} onChange={setFilter} />
-      <div className="grid grid-cols-3 gap-2.5 md:grid-cols-4">
+      <div className="grid grid-cols-3 gap-2.5 md:grid-cols-4 lg:grid-cols-6">
         {items.map((item) => (
           <ItemCard key={item.id} item={item} onClick={() => setSelectedId(item.id)} />
         ))}
@@ -105,7 +105,7 @@ export function EffectsPage() {
   const look = lookWith(lookOf(me.player), 'PaddleEffect', item?.id ?? null)
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl lg:max-w-6xl">
       <TopBar back="/items" title="Effects" sub="A glow on your outfit's item." />
       <section className="grid grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-3 rounded-3xl border border-white/10 bg-[radial-gradient(90%_70%_at_40%_60%,rgb(163_72_250/0.25),transparent_70%),var(--color-tile)] p-3">
         <Avatar3D look={look} variant="full" pose="swing" live interactive className="w-full max-w-72" />
@@ -147,7 +147,7 @@ export function AurasPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-3xl lg:max-w-6xl">
       <TopBar back="/items" title="Auras" />
       <Chips value="All" options={['All']} onChange={() => undefined} />
       <section className="grid grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-3 rounded-3xl border border-white/10 bg-[radial-gradient(90%_70%_at_40%_60%,rgb(163_72_250/0.25),transparent_70%),var(--color-tile)] p-3">
