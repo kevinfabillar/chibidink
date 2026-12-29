@@ -67,8 +67,7 @@ public sealed class TenPlayerThreeHourSimulationTests(ITestOutputHelper output)
 
             var candidates = Enumerable.Range(0, players).Where(i => arrived[i] && !playing[i])
                 .Select(i => new QueueCandidate(ids[i], tier[i], games[i] + credit[i], waitingSince[i])).ToList();
-            var lineup = matchmaker.FindLineups(new MatchmakingRequest(MatchFormat.Doubles, 1, candidates, history, now, 1.0, TimeSpan.FromMinutes(20), mode,
-                FewestGames: Enumerable.Range(0, players).Where(i => arrived[i]).Min(i => games[i] + credit[i] + (playing[i] ? 1 : 0)))).SingleOrDefault();
+            var lineup = matchmaker.FindLineups(new MatchmakingRequest(MatchFormat.Doubles, 1, candidates, history, now, 1.0, TimeSpan.FromMinutes(20), mode)).SingleOrDefault();
             if (lineup is null) { freeAt[c] = now.AddMinutes(1); continue; }
 
             var a = lineup.TeamA.Select(id => Array.IndexOf(ids, id)).ToArray();
@@ -136,8 +135,10 @@ public sealed class TenPlayerThreeHourSimulationTests(ITestOutputHelper output)
         output.WriteLine($"  repeat-partner teams {nights.Average(n => (double)n.RepeatPartnerGames / (2 * n.TotalGames)):P0}");
         if (Environment.GetEnvironmentVariable("SIM_LOG") == "1") foreach (var line in nights[0].Log) output.WriteLine("LOG|" + line);
 
-        // Everyone plays, and the on-time players end within 2 games of each other.
+        // Everyone plays, and a late arrival never catches up past the on-time players: they wait their turn
+        // like everyone else instead of playing game after game.
         Assert.All(nights, n => Assert.True(n.Games.Min() > 0));
-        Assert.All(gaps, g => Assert.True(g <= 2, $"final spread {g}"));
+        Assert.All(nights.Where(n => n.Late >= 0), n => Assert.True(n.Games[n.Late] <= OnTime(n).Max(i => n.Games[i]),
+            $"late player played {n.Games[n.Late]}, on-time most {OnTime(n).Max(i => n.Games[i])}"));
     }
 }

@@ -41,8 +41,7 @@ public sealed class SkillFairnessSimulationTests(ITestOutputHelper output)
 
             var candidates = Enumerable.Range(0, players).Where(i => !playing[i])
                 .Select(i => new QueueCandidate(ids[i], tier[i], games[i], waitingSince[i])).ToList();
-            var lineup = matchmaker.FindLineups(new MatchmakingRequest(MatchFormat.Doubles, 1, candidates, history, now, 1.0, TimeSpan.FromMinutes(20), mode,
-                FewestGames: Enumerable.Range(0, players).Min(i => games[i] + (playing[i] ? 1 : 0)))).SingleOrDefault();
+            var lineup = matchmaker.FindLineups(new MatchmakingRequest(MatchFormat.Doubles, 1, candidates, history, now, 1.0, TimeSpan.FromMinutes(20), mode)).SingleOrDefault();
             if (lineup is null) { onCourt[c] = null; freeAt[c] = now.AddMinutes(1); continue; }
 
             var four = lineup.TeamA.Concat(lineup.TeamB).Select(id => Array.IndexOf(ids, id)).ToList();
@@ -75,8 +74,7 @@ public sealed class SkillFairnessSimulationTests(ITestOutputHelper output)
             $"RESULT|{mode}|{beginners}/{intermediates}/{advanced}|{PerTier(1):0.0}|{PerTier(2):0.0}|{PerTier(3):0.0}|" +
             $"{gaps.Count(g => g <= 1)}/100|{gaps.Average():0.00}|{nights.Max(n => n.MaxGapDuring)}|{nights.Average(n => n.MixedGames) / Games:P0}");
 
-        // Still a fair match: every level gets on court, and nobody is ever more than 2 games apart.
+        // Every level gets on court (waiting time decides who plays; game counts are reported, not enforced).
         Assert.All(nights, n => Assert.True(n.Games.Min() > 0));
-        Assert.All(nights, n => Assert.True(n.MaxGapDuring <= 2, $"gap reached {n.MaxGapDuring}"));
     }
 }

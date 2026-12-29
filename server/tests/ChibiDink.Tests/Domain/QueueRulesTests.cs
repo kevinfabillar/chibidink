@@ -54,13 +54,13 @@ public sealed class QueueRulesTests
     [InlineData(QueueMode.FairMatch, false)]
     [InlineData(QueueMode.SkillBased, false)]
     [InlineData(QueueMode.FairMatch, true)]
-    public void Two_games_ahead_waits_behind_everyone_however_long_they_waited(QueueMode mode, bool winnersVsLosers)
+    public void Longest_wait_goes_first_even_with_two_more_games(QueueMode mode, bool winnersVsLosers)
     {
-        // Game counts stay within two of each other: those two games ahead go last, even after a longer wait.
-        var due = Enumerable.Range(0, 4).Select(i => P(games: 1, waited: 3, skill: 2, lastWon: i < 2)).ToList();
-        var ahead = Enumerable.Range(0, 4).Select(_ => P(games: 3, waited: 10, skill: 2, lastWon: true)).ToList();
+        // Only waiting time counts: games played never hold anyone back.
+        var fewer = Enumerable.Range(0, 4).Select(i => P(games: 1, waited: 3, skill: 2, lastWon: i < 2)).ToList();
+        var waitedLonger = Enumerable.Range(0, 4).Select(_ => P(games: 3, waited: 10, skill: 2, lastWon: true)).ToList();
 
-        Assert.True(Four(Next([.. ahead, .. due], mode, winnersVsLosers: winnersVsLosers)).SetEquals(due.Select(p => p.UserId)));
+        Assert.True(Four(Next([.. waitedLonger, .. fewer], mode, winnersVsLosers: winnersVsLosers)).SetEquals(waitedLonger.Select(p => p.UserId)));
     }
 
     [Theory]
@@ -195,14 +195,14 @@ public sealed class QueueRulesTests
     }
 
     [Fact]
-    public void Winners_vs_losers_never_calls_someone_with_two_extra_games_to_keep_a_bracket()
+    public void Winners_vs_losers_never_passes_over_someone_who_waited_much_longer()
     {
-        // Due (1 game): two winners and two losers. Two more winners have 3 games. Winners' turn: a pure winners'
-        // court would need those two (2 extra games each), so the due four play, mixed.
-        var due = new[] { P(games: 1, waited: 10, lastWon: true), P(games: 1, waited: 9, lastWon: true), P(games: 1, waited: 8, lastWon: false), P(games: 1, waited: 7, lastWon: false) };
-        var ahead = new[] { P(games: 3, waited: 15, lastWon: true), P(games: 3, waited: 15, lastWon: true) };
+        // Two winners and two losers have waited about 15 minutes; two more winners just came off court. Winners'
+        // turn: a pure winners' court would pass over the losers who waited much longer, so the four play, mixed.
+        var due = new[] { P(waited: 15, lastWon: true), P(waited: 15, lastWon: true), P(waited: 14, lastWon: false), P(waited: 14, lastWon: false) };
+        var fresh = new[] { P(waited: 1, lastWon: true), P(waited: 1, lastWon: true) };
 
-        var four = Four(Next([.. due, .. ahead], winnersVsLosers: true, winnersNext: true));
+        var four = Four(Next([.. due, .. fresh], winnersVsLosers: true, winnersNext: true));
 
         Assert.True(four.SetEquals(due.Select(p => p.UserId)));
     }

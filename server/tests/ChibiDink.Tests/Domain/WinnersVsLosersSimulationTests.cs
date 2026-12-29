@@ -53,8 +53,7 @@ public sealed class WinnersVsLosersSimulationTests(ITestOutputHelper output)
             var candidates = Enumerable.Range(0, players).Where(i => !playing[i])
                 .Select(i => new QueueCandidate(ids[i], 2, games[i], waitingSince[i], LastWon: lastWon[i])).ToList();
             var lineup = matchmaker.FindLineups(new MatchmakingRequest(MatchFormat.Doubles, 1, candidates, history, now, 1.0,
-                TimeSpan.FromMinutes(20), WinnersVsLosers: winnersVsLosers, WinnersBracketNext: winnersNext,
-                FewestGames: Enumerable.Range(0, players).Min(i => games[i] + (playing[i] ? 1 : 0)))).SingleOrDefault();
+                TimeSpan.FromMinutes(20), WinnersVsLosers: winnersVsLosers, WinnersBracketNext: winnersNext)).SingleOrDefault();
             if (lineup is null) { freeAt[c] = now.AddMinutes(1); continue; }
 
             var a = lineup.TeamA.Select(id => Array.IndexOf(ids, id)).ToArray();
@@ -100,10 +99,8 @@ public sealed class WinnersVsLosersSimulationTests(ITestOutputHelper output)
         output.WriteLine(Line("off", off));
         output.WriteLine(Line("on", on));
 
-        // Equal games still come first: as even as plain Fair Match.
-        Assert.True(on.Max(n => n.MaxGapDuring) <= off.Max(n => n.MaxGapDuring), "Winners vs Losers made game counts less even");
-        Assert.True(on.Count(n => n.Games.Max() - n.Games.Min() <= 1) >= off.Count(n => n.Games.Max() - n.Games.Min() <= 1) - 5);
-        // And it does group by result more often.
+        // Everyone plays, and it does group by result more often.
+        Assert.All(on, n => Assert.True(n.Games.Min() > 0));
         Assert.True(on.Sum(n => n.SameResultCourts) > off.Sum(n => n.SameResultCourts));
     }
 
@@ -155,7 +152,7 @@ public sealed class WinnersVsLosersSimulationTests(ITestOutputHelper output)
         foreach (var line in log.Take(30)) output.WriteLine("LOG|" + line);
         output.WriteLine("GAMES|" + string.Join(" ", sample.Games.Select((g, i) => $"{(char)('A' + i)}={g}")));
 
-        Assert.True(on.Max(n => n.MaxGapDuring) <= off.Max(n => n.MaxGapDuring));
+        Assert.All(on, n => Assert.True(n.Games.Min() > 0));
         Assert.True(on.Sum(n => n.SameResultCourts) > off.Sum(n => n.SameResultCourts));
     }
 }

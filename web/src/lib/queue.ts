@@ -10,6 +10,6 @@ export function partnerNames(session: SessionDetail): Map<string, string> {
 
 /** How the queue picks the next four, in a line. */
 export const modeText = {
-  FairMatch: 'Fair Match: everyone plays equally. Fewest games go first, then whoever has waited longest. Partners rotate.',
-  SkillBased: 'Skill Based: you play with others at your level (Beginner, Intermediate or Advanced). Still a fair match: fewest games go first, and levels decide among those who are due.',
+  FairMatch: 'Fair Match: whoever has waited longest plays next. Partners rotate. Late arrivals join the back of the line.',
+  SkillBased: 'Skill Based: you play with others at your level (Beginner, Intermediate or Advanced). Same line as Fair Match: whoever has waited longest plays next, and levels decide among those who have waited about as long.',
 } as const

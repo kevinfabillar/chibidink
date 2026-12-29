@@ -58,7 +58,7 @@ public sealed class TwoHoursLeftLateComersProbe(ITestOutputHelper output)
             var candidates = Enumerable.Range(0, n).Where(i => !playing[i])
                 .Select(i => new QueueCandidate(ids[i], tier[i], queueGames[i], waitingSince[i])).ToList();
             var lineup = new FairRotationMatchmaker().FindLineups(new MatchmakingRequest(MatchFormat.Doubles, 1, candidates, history, now, 1.0,
-                TimeSpan.FromMinutes(20), mode, FewestGames: queueGames.Min())).SingleOrDefault();
+                TimeSpan.FromMinutes(20), mode)).SingleOrDefault();
             if (lineup is null) { freeAt[c] = now.AddMinutes(1); continue; }
             var a = lineup.TeamA.Select(id => Array.IndexOf(ids, id)).ToArray();
             var b = lineup.TeamB.Select(id => Array.IndexOf(ids, id)).ToArray();

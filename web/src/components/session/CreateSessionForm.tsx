@@ -143,7 +143,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   )
 }
 
-/** Fair Match option: group last game's winners together and losers together (equal games still come first). */
+/** Fair Match option: group last game's winners together and losers together (waiting time still comes first). */
 export function WinnersVsLosersSwitch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <div className="mt-2.5 flex items-center justify-between gap-3 rounded-2xl bg-night/70 p-3">

@@ -153,7 +153,7 @@ public sealed class SessionQueries(
         var request = new MatchmakingRequest(
             session.Format, Math.Max(1, session.Courts.Count), candidates, history, clock.UtcNow,
             session.Settings.SkillTolerance, TimeSpan.FromMinutes(session.Settings.WaitProtectionMinutes), session.Settings.Mode,
-            winnersVsLosers, winnersVsLosers && MatchmakingCandidates.WinnersBracketNext(completed.Concat(live)), session.FewestGames());
+            winnersVsLosers, winnersVsLosers && MatchmakingCandidates.WinnersBracketNext(completed.Concat(live)));
         var skillOf = session.Participants.ToDictionary(p => p.UserId, p => p.SkillEstimate);
 
         // The organizer's lined-up groups first, in their order, then the matchmaker's picks from everyone else.
@@ -179,7 +179,7 @@ public sealed class SessionQueries(
     {
         var candidates = session.WaitingPlayers()
             .Select(p => new QueueCandidate(p.UserId, p.SkillEstimate, p.QueueGames, p.WaitingSince ?? p.JoinedAt));
-        return QueuePriority.Order(candidates, clock.UtcNow, TimeSpan.FromMinutes(session.Settings.WaitProtectionMinutes), session.FewestGames())
+        return QueuePriority.Order(candidates, clock.UtcNow, TimeSpan.FromMinutes(session.Settings.WaitProtectionMinutes))
             .Select((c, index) => (c.UserId, index))
             .ToDictionary(x => x.UserId, x => x.index + 1);
     }

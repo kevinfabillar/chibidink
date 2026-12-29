@@ -31,14 +31,14 @@ public sealed class FairRotationMatchmakerTests
     }
 
     [Fact]
-    public void Players_two_games_ahead_go_after_everyone_else()
+    public void Longest_wait_goes_first_whatever_the_games()
     {
-        var rested = Enumerable.Range(0, 4).Select(_ => Player(games: 1, waitedMinutes: 1)).ToList();
-        var busy = Enumerable.Range(0, 4).Select(_ => Player(games: 3, waitedMinutes: 10)).ToList();
+        var justFinished = Enumerable.Range(0, 4).Select(_ => Player(games: 1, waitedMinutes: 1)).ToList();
+        var waitedLonger = Enumerable.Range(0, 4).Select(_ => Player(games: 3, waitedMinutes: 10)).ToList();
 
-        var lineup = Assert.Single(_matchmaker.FindLineups(Request([.. busy, .. rested])));
+        var lineup = Assert.Single(_matchmaker.FindLineups(Request([.. justFinished, .. waitedLonger])));
 
-        Assert.True(Picked(lineup).SetEquals(rested.Select(p => p.UserId)));
+        Assert.True(Picked(lineup).SetEquals(waitedLonger.Select(p => p.UserId)));
     }
 
     [Fact]
@@ -108,8 +108,7 @@ public sealed class FairRotationMatchmakerTests
     [Fact]
     public void Nobody_is_skipped_forever_over_many_rounds()
     {
-        // 10 players, 2 courts, play 10 rounds: nobody sits out two rounds in a row, and game counts never drift
-        // past the 2-game cap.
+        // 10 players, 2 courts, play 10 rounds: whoever sat out plays next, so nobody sits out two rounds in a row.
         var games = Enumerable.Range(0, 10).ToDictionary(_ => Guid.NewGuid(), _ => 0);
         var waiting = games.Keys.ToDictionary(id => id, _ => Now);
         var history = new GameLog();
@@ -134,7 +133,6 @@ public sealed class FairRotationMatchmakerTests
             var picked = lineups.SelectMany(Picked).ToHashSet();
             Assert.True(satOut.All(picked.Contains), $"Round {round}: someone sat out twice in a row");
             satOut = games.Keys.Where(id => !picked.Contains(id)).ToHashSet();
-            Assert.True(games.Values.Max() - games.Values.Min() <= QueuePriority.MaxGamesAhead, $"Round {round}: unfair spread");
         }
     }
 }

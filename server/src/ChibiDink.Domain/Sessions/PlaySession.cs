@@ -113,16 +113,6 @@ public sealed class PlaySession : Entity
     /// start level with the present player who has the fewest games, so a late arrival joins the rotation
     /// instead of playing game after game to catch up with people who were there from the start.
     /// </summary>
-    /// <summary>
-    /// Fewest games of anyone checked in (waiting or on court), a game in progress counting as played; null when
-    /// nobody is. The queue's 2-game cap measures from this.
-    /// </summary>
-    public int? FewestGames()
-    {
-        var present = _participants.Where(p => p.Status is ParticipantStatus.Waiting or ParticipantStatus.InMatch).ToList();
-        return present.Count == 0 ? null : present.Min(p => p.QueueGames + (p.Status == ParticipantStatus.InMatch ? 1 : 0));
-    }
-
     public void CheckIn(SessionParticipant participant, DateTimeOffset now)
     {
         var arriving = participant.Status != ParticipantStatus.Waiting;
